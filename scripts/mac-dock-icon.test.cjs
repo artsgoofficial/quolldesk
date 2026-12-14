@@ -166,8 +166,8 @@ test("macOS packages a native ICNS and sizes runtime Dock icons separately", () 
   assert.match(generator, /x="104\\\.0" y="104\\\.0"/);
   assert.deepEqual(
     readRgbaPngAlphaBounds(path.join(projectRoot, "public/icon.png")),
-    { minX: 62, minY: 62, maxX: 962, maxY: 962 } /* packaged icns via sips resample: 62px AA margin */,
-    "The packaged icon already looks correct when QuollDesk is not running",
+    { minX: 61, minY: 61, maxX: 962, maxY: 962 } /* chromium rasterizer via generate-app-icons.py: 61px AA margin */,
+    "The packaged icon already looks correct when QuollDesk is not running"
   );
 
   const macOriginal = path.join(projectRoot, "public/icons/variants/macos/original.png");

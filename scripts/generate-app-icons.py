@@ -82,7 +82,10 @@ def render_icons(base: str) -> list[str]:
                 path.write_bytes(base64.b64decode(b64))
                 written.append(str(path.relative_to(ROOT)))
 
-    run(base, [("icon.png", None), ("icon-win.png", "100 100 824 824")])
+    # out names are extensionless stems; the writer appends ".png" (a
+    # ".png"-suffixed name here used to land as icon.png.png, silently
+    # leaving the real icon.png stale, #regen-icons).
+    run(base, [("icon", None), ("icon-win", "100 100 824 824")])
     run(base, [
         ("icons/variants/original", None),
         ("icons/variants/macos/original", "0 0 1024 1024"),

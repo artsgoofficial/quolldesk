@@ -737,6 +737,7 @@ function registerSdkStreamHandlers(ctx) {
           model, existingSessionId, toolIntegrationMode,
           defaultTargetSession, userSkillsContext, agentEnv: requestedAgentEnv, agentCommand,
           codexRuntime: requestedCodexRuntime, permissionMode,
+          databaseScope,
           // SDK 0.3.258 advanced options (passed from renderer via sdkAgentAdapter)
           effort, maxTurns, maxBudgetUsd, fallbackModel,
           sandbox, agents, outputFormat, enableFileCheckpointing,
@@ -961,6 +962,7 @@ function registerSdkStreamHandlers(ctx) {
             chatSessionId,
             defaultTargetSession,
             userSkillsContext,
+            databaseScope,
           });
           const contextualPrompt = buildExternalAgentContextualPrompt({
             mode: effectiveMode,
@@ -968,6 +970,7 @@ function registerSdkStreamHandlers(ctx) {
             chatSessionId,
             defaultTargetSession,
             userSkillsContext,
+            databaseScope,
           });
 
           const driver = getDriver(backendKey);

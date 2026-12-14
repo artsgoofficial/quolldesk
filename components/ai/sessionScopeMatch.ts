@@ -38,6 +38,11 @@ export function getSessionScopeMatchRank(
   if (session.scope.type !== scopeType) return 0;
   if (session.scope.targetId === scopeTargetId) return 3;
 
+  // Database panels must never loose-match another connection's chat: every
+  // connection has its own schema/credentials, so resuming across connections
+  // makes the agent query the wrong database. Exact targetId match or nothing.
+  if (scopeType === "database") return 0;
+
   if (scopeType === "terminal" && activeTerminalSessionIds?.has(session.id)) {
     return 0;
   }

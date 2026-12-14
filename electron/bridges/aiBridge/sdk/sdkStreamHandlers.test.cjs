@@ -2300,3 +2300,66 @@ test("caller-supplied builtin chat cannot downgrade cancellation of a main-owned
   assert.equal((await cancel({ sender: { id: 7 } }, { requestId: 'native-b', chatSessionId: chat })).ok, true);
   assert.equal(replacement.signal.aborted, true);
 });
+
+test("sdk-agent stream forwards databaseScope from the IPC payload to the prompt builders", async () => {
+  const received = [];
+  const driver = {
+    async runTurn(context) {
+      received.push(context);
+      context.emitter.sessionId("native-1");
+      context.emitter.text("done");
+      context.emitter.emitDone();
+      return { sessionId: "native-1" };
+    },
+  };
+  const registered = registerWithStubbedCtx({
+    safeSend: () => {},
+    getShellEnv: async () => ({}),
+    normalizeToolIntegrationMode: (mode) => mode || "mcp",
+    setToolIntegrationMode: () => {},
+    normalizeAgentEnv: (env) => ({ ...env }),
+    normalizeClaudeCodeExecutableEnvForSdk: (env) => env,
+    resolveCliFromPath: (backend) => `/bin/${backend}`,
+    normalizeCliPathForPlatform: (value) => value,
+    resolveSdkBinPath: (backend) => `/bin/${backend}`,
+    resolveClaudeCodeExecutableForSdk: (value) => value,
+    resolveCodexExecutableForSdk: (value) => value,
+    resolveCodebuddyExecutableForSdk: (value) => value,
+    addCodexExecutableEnvForSdk: (env) => env,
+    buildExternalAgentSystemContext: ({ databaseScope }) =>
+      `System db=${databaseScope ? databaseScope.connectionId : "none"}`,
+    buildExternalAgentContextualPrompt: ({ prompt, databaseScope }) =>
+      `System db=${databaseScope ? databaseScope.connectionId : "none"}\n\n${prompt}`,
+    getDriver: () => driver,
+    mcpServerBridge: {
+      setChatSessionCancelled: () => {},
+      cancelPtyExecsForSession: () => {},
+      cancelWorkerBackgroundJobsForSession: () => {},
+      clearPendingApprovals: () => {},
+      cleanupScopedMetadata: async () => {},
+      getOrCreateHost: async () => 1234,
+      getScopedSessionIds: () => ["terminal-1"],
+      buildMcpServerConfig: (_port, _ids, chatId) => ({
+        name: "quolldesk", command: "/bin/node", env: [{ name: "CHAT_ID", value: chatId }],
+      }),
+      updateAttachmentMetadata: () => {},
+    },
+  });
+  const databaseScope = { connectionId: "conn-pg-77", label: "PG · satms" };
+  const result = await registered.handlers.get("quolldesk:ai:sdk-agent:stream")(
+    { sender: {} },
+    {
+      requestId: "request-db-1",
+      chatSessionId: "chat-db-1",
+      sdkBackend: "claude",
+      prompt: "inspect schema",
+      databaseScope,
+    },
+  );
+
+  assert.equal(result.ok, true);
+  // claude does not take a separate system prompt — the contextual prompt
+  // (with the databaseScope hint) carries it.
+  assert.match(received[0].prompt, /db=conn-pg-77/);
+  assert.match(received[0].prompt, /inspect schema/);
+});

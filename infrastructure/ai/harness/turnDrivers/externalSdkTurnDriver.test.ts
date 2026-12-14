@@ -505,3 +505,159 @@ test('failed steering keeps buffered output on the original assistant message', 
   onDone?.();
   await run;
 });
+
+test('database-scope turns forward the bound connection to the bridge stream', async () => {
+  let streamArgs: unknown[] = [];
+  let done: (() => void) | null = null;
+  const bridge: Record<string, (...args: unknown[]) => unknown> = {
+    onAiSdkAgentEvent: () => () => {},
+    onAiSdkAgentDone: (_requestId: unknown, cb: unknown) => {
+      done = cb as () => void;
+      return () => {};
+    },
+    onAiSdkAgentError: () => () => {},
+    aiSdkAgentCancel: async () => ({ ok: true }),
+    aiSdkAgentStream: async (...args: unknown[]) => {
+      streamArgs = args;
+      queueMicrotask(() => done?.());
+      return { ok: true };
+    },
+  };
+  const session: AISession = {
+    id: 'chat-db',
+    title: 'Db',
+    agentId: 'discovered_claude',
+    scope: { type: 'database', targetId: 'conn-pg-42', hostIds: [] },
+    messages: [],
+    createdAt: 1,
+    updatedAt: 1,
+  };
+  const ui: TurnUiCallbacks = {
+    addMessageToSession: (_sessionId, message) => session.messages.push(message),
+    updateLastMessage: () => {},
+    updateMessageById: () => {},
+    reportStreamError: () => {},
+    setStreamingForScope: () => {},
+    getLatestSession: () => session,
+  };
+  const controller = new AbortController();
+
+  await externalSdkTurnDriver.run({
+    backend: 'external-sdk',
+    chatSessionId: session.id,
+    assistantMsgId: 'assistant-1',
+    userText: 'how many rows in t_kms_key',
+    signal: controller.signal,
+    agentConfig: {
+      id: 'discovered_claude',
+      name: 'Claude',
+      command: 'claude',
+      enabled: true,
+      sdkBackend: 'claude',
+    },
+    attachedImages: [],
+    context: {
+      scopeType: 'database',
+      scopeTargetId: 'conn-pg-42',
+      scopeLabel: 'satms-db (postgresql · 10.0.0.5 · satms)',
+      terminalSessions: [],
+      providers: [],
+      toolIntegrationMode: 'mcp',
+      selectedUserSkillSlugs: [],
+      permissionMode: 'confirm',
+    },
+    bridge,
+    ui,
+  }, {
+    turnId: 'turn-db',
+    chatSessionId: session.id,
+    sessionId: session.id,
+    backend: 'external-sdk',
+    signal: controller.signal,
+    emit: () => {},
+    toolOutputStore: new ToolOutputStore(),
+    toolResultDedup: new ToolResultDedup(),
+    sessionStateStore: new SessionStateStore(),
+  });
+
+  assert.deepEqual(streamArgs[18], {
+    connectionId: 'conn-pg-42',
+    label: 'satms-db (postgresql · 10.0.0.5 · satms)',
+  });
+});
+
+test('non-database turns do not carry a databaseScope', async () => {
+  let streamArgs: unknown[] = [];
+  let done: (() => void) | null = null;
+  const bridge: Record<string, (...args: unknown[]) => unknown> = {
+    onAiSdkAgentEvent: () => () => {},
+    onAiSdkAgentDone: (_requestId: unknown, cb: unknown) => {
+      done = cb as () => void;
+      return () => {};
+    },
+    onAiSdkAgentError: () => () => {},
+    aiSdkAgentCancel: async () => ({ ok: true }),
+    aiSdkAgentStream: async (...args: unknown[]) => {
+      streamArgs = args;
+      queueMicrotask(() => done?.());
+      return { ok: true };
+    },
+  };
+  const session: AISession = {
+    id: 'chat-term',
+    title: 'Term',
+    agentId: 'discovered_claude',
+    scope: { type: 'terminal', targetId: 'term-1', hostIds: [] },
+    messages: [],
+    createdAt: 1,
+    updatedAt: 1,
+  };
+  const ui: TurnUiCallbacks = {
+    addMessageToSession: (_sessionId, message) => session.messages.push(message),
+    updateLastMessage: () => {},
+    updateMessageById: () => {},
+    reportStreamError: () => {},
+    setStreamingForScope: () => {},
+    getLatestSession: () => session,
+  };
+  const controller = new AbortController();
+
+  await externalSdkTurnDriver.run({
+    backend: 'external-sdk',
+    chatSessionId: session.id,
+    assistantMsgId: 'assistant-1',
+    userText: 'df -h',
+    signal: controller.signal,
+    agentConfig: {
+      id: 'discovered_claude',
+      name: 'Claude',
+      command: 'claude',
+      enabled: true,
+      sdkBackend: 'claude',
+    },
+    attachedImages: [],
+    context: {
+      scopeType: 'terminal',
+      scopeTargetId: 'term-1',
+      terminalSessions: [],
+      providers: [],
+      toolIntegrationMode: 'mcp',
+      selectedUserSkillSlugs: [],
+      permissionMode: 'confirm',
+    },
+    bridge,
+    ui,
+  }, {
+    turnId: 'turn-term',
+    chatSessionId: session.id,
+    sessionId: session.id,
+    backend: 'external-sdk',
+    signal: controller.signal,
+    emit: () => {},
+    toolOutputStore: new ToolOutputStore(),
+    toolResultDedup: new ToolResultDedup(),
+    sessionStateStore: new SessionStateStore(),
+  });
+
+  assert.equal(streamArgs[18], undefined);
+});

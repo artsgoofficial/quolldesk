@@ -81,6 +81,7 @@ export interface QuollTurnContext {
 export interface ExternalTurnContext {
   scopeType?: 'terminal' | 'workspace' | 'global' | 'database';
   scopeTargetId?: string;
+  scopeLabel?: string;
   delegationTag?: string;
   existingSessionId?: string;
   updateExternalSessionId?: (sessionId: string, externalSessionId: string | undefined) => void;

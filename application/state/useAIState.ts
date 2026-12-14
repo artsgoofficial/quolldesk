@@ -57,6 +57,7 @@ import {
 } from './aiDraftState';
 import { convertFilesToUploads } from './useFileUpload';
 import { removeProviderReferences } from './aiProviderCleanup';
+import { dropEmptyDatabaseScopePointers } from './aiScopeCleanup';
 import { publishAISessionsSnapshot } from './aiSessionsStore';
 import { planSessionFork } from '../../domain/aiSessionFork';
 import {
@@ -486,7 +487,12 @@ export function useAIState() {
     let changed = false;
     const nextActiveSessionIdMap: Record<string, string | null> = {};
 
-    for (const [scopeKey, sessionId] of Object.entries(activeSessionIdMap) as Array<[string, string | null]>) {
+    const withoutEmptyDbPointers = dropEmptyDatabaseScopePointers(activeSessionIdMap);
+    if (withoutEmptyDbPointers !== activeSessionIdMap) {
+      changed = true;
+    }
+
+    for (const [scopeKey, sessionId] of Object.entries(withoutEmptyDbPointers) as Array<[string, string | null]>) {
       const nextSessionId = sessionId && validSessionIds.has(sessionId) ? sessionId : null;
       nextActiveSessionIdMap[scopeKey] = nextSessionId;
       if (nextSessionId !== sessionId) {

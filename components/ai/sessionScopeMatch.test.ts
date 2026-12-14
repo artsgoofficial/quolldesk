@@ -146,3 +146,59 @@ test("workspace scope ignores terminal chats that are not workspace members", ()
     0,
   );
 });
+
+function createDbSession(id: string, targetId: string): AISession {
+  return {
+    id,
+    title: id,
+    messages: [],
+    createdAt: 1,
+    updatedAt: 1,
+    agentId: "discovered_claude",
+    scope: {
+      type: "database",
+      targetId,
+      hostIds: [],
+    },
+  };
+}
+
+test("database session bound to another connection never matches (no loose rank 1)", () => {
+  // Each connection has its own schema/credentials: resuming another
+  // connection's chat would query the wrong database (observed live — 30+
+  // connections all reusing one session via the rank-1 fallback).
+  const session = createDbSession("session-a", "conn-pg-A");
+
+  assert.equal(
+    getSessionScopeMatchRank(session, "database", "conn-pg-B", []),
+    0,
+  );
+});
+
+test("database session with undefined target never matches a bound panel", () => {
+  const session = createDbSession("session-orphan", "conn-pg-A");
+  session.scope = { type: "database", targetId: undefined as unknown as string, hostIds: [] };
+
+  assert.equal(
+    getSessionScopeMatchRank(session, "database", "conn-pg-B", []),
+    0,
+  );
+});
+
+test("unbound database panel (no targetId) never matches a bound session", () => {
+  const session = createDbSession("session-a", "conn-pg-A");
+
+  assert.equal(
+    getSessionScopeMatchRank(session, "database", undefined, []),
+    0,
+  );
+});
+
+test("database session targeting the panel connection is an exact match (rank 3)", () => {
+  const session = createDbSession("session-a", "conn-pg-A");
+
+  assert.equal(
+    getSessionScopeMatchRank(session, "database", "conn-pg-A", []),
+    3,
+  );
+});

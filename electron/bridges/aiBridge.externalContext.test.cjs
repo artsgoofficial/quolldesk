@@ -46,3 +46,36 @@ test("buildExternalAgentSystemContext (skills mode) routes attachments through Q
   assert.match(context, /do not silently create a Vault note/i);
   assert.match(context, /if approval is denied, stop/i);
 });
+
+test("buildExternalAgentSystemContext (MCP mode) includes the panel's bound database connection hint", () => {
+  const context = buildExternalAgentSystemContext({
+    mode: "mcp",
+    chatSessionId: "chat-1",
+    databaseScope: { connectionId: "conn-abc-123", label: "PostgreSQL · 127.0.0.1 · satms" },
+  });
+
+  assert.match(context, /conn-abc-123/);
+  assert.match(context, /PostgreSQL . 127\.0\.0\.1 . satms/);
+  assert.match(context, /database_connections_list/);
+  // The hint must tell the agent not to trust connectionIds from earlier turns.
+  assert.match(context, /earlier turns/i);
+});
+
+test("buildExternalAgentSystemContext (skills mode) includes the bound database connection hint", () => {
+  const context = buildExternalAgentSystemContext({
+    mode: "skills",
+    chatSessionId: "chat-1",
+    databaseScope: { connectionId: "conn-xyz-789" },
+  });
+
+  assert.match(context, /conn-xyz-789/);
+});
+
+test("buildExternalAgentSystemContext without databaseScope has no database binding hint", () => {
+  const context = buildExternalAgentSystemContext({
+    mode: "mcp",
+    chatSessionId: "chat-1",
+  });
+
+  assert.doesNotMatch(context, /Database scope:/);
+});

@@ -129,6 +129,7 @@ export interface SendToQuollContext {
 export interface SendToExternalContext {
   scopeType?: 'terminal' | 'workspace' | 'global' | 'database';
   scopeTargetId?: string;
+  scopeLabel?: string;
   existingSessionId?: string;
   updateExternalSessionId?: (sessionId: string, externalSessionId: string | undefined) => void;
   historyMessages?: Array<{ role: 'user' | 'assistant'; content: string }>;

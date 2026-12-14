@@ -132,8 +132,22 @@ function getSkillsCliInvocation() {
   };
 }
 
-function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSession, userSkillsContext }) {
+function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSession, userSkillsContext, databaseScope }) {
   const userSkillsPreamble = userSkillsContext ? `${userSkillsContext}\n\n` : "";
+  // Database workbench panels are docked to one open connection; without this
+  // hint a resumed external agent reuses connectionIds from earlier turns and
+  // queries the wrong database.
+  const databaseScopeHint = databaseScope?.connectionId
+    ? (
+      `Database scope: the QuollDesk AI panel sending this message is docked to the database workbench connection ` +
+      `connectionId="${String(databaseScope.connectionId).replace(/"/g, "'")}"` +
+      `${databaseScope.label ? ` (${String(databaseScope.label).replace(/"/g, "'")})` : ""}. ` +
+      `When the user means "the current database" or does not explicitly name another connection, use this connectionId ` +
+      `with the database_* / redis_* tools first. Call database_connections_list only if a call with this connectionId fails ` +
+      `(the connection may have been closed). Never assume connectionIds from earlier turns are still current — ` +
+      `the panel's bound connection may have changed. `
+    )
+    : "";
   if (mode === "skills") {
     const { commandPrefix: cliCommandPrefix, launcherPath, usesLauncher } = getSkillsCliInvocation();
     const skillHint = existsSync(QUOLLDESK_TOOL_SKILL_PATH)
@@ -198,7 +212,8 @@ function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSes
       `Do not spend time narrating intent before every CLI call for routine read-only checks. Execute the minimal command sequence and then report the result. ` +
       `Only after that confirmation step should you call \`${cliCommandPrefix} exec --session <id> --json -- <command>\` for command execution. ` +
       `If the user stops the run or asks to abort outstanding QuollDesk work, use \`${cliCommandPrefix} cancel --json\`, and use \`resume\` to re-enable execs for that scope if needed. ` +
-      `For serial/raw sessions and network device sessions (deviceType: network), commands are sent as-is without shell wrapping and exit codes are unavailable. Use vendor CLI commands directly.]`
+      `For serial/raw sessions and network device sessions (deviceType: network), commands are sent as-is without shell wrapping and exit codes are unavailable. Use vendor CLI commands directly.` +
+      `${databaseScopeHint}]`
     );
   }
 
@@ -212,16 +227,18 @@ function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSes
     `Use terminal_execute only for commands likely to finish within about 60 seconds. ` +
     `For long-running commands such as builds, scans, follow/log streaming, watch commands, or anything likely to exceed 60 seconds on PTY-backed shell sessions, use terminal_start, then terminal_poll until completed is true. Reuse the returned nextOffset for the next poll. If terminal_poll reports outputTruncated=true, only the retained tail starting at outputBaseOffset is still available. Do not poll aggressively: wait at least about 30 seconds between polls, and increase the interval further when there is no new output, to avoid wasting tokens. As soon as completed is true, stop polling and analyze the result immediately. ` +
     `Use terminal_stop if you need to interrupt a started long-running command. Note: terminal_start requires a PTY-backed session; for sessions that only support exec-channel execution (no writable PTY), use terminal_execute instead. ` +
-    `For serial/raw sessions and network device sessions (deviceType: network), commands are sent as-is without shell wrapping and exit codes are unavailable. Use vendor CLI commands directly.]`,
+    `For serial/raw sessions and network device sessions (deviceType: network), commands are sent as-is without shell wrapping and exit codes are unavailable. Use vendor CLI commands directly.` +
+    `${databaseScopeHint}]`,
   );
 }
 
-function buildExternalAgentContextualPrompt({ mode, prompt, chatSessionId, defaultTargetSession, userSkillsContext }) {
+function buildExternalAgentContextualPrompt({ mode, prompt, chatSessionId, defaultTargetSession, userSkillsContext, databaseScope }) {
   const systemContext = buildExternalAgentSystemContext({
     mode,
     chatSessionId,
     defaultTargetSession,
     userSkillsContext,
+    databaseScope,
   });
   return `${systemContext}\n\n${prompt}`;
 }

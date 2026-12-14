@@ -72,6 +72,8 @@ interface SdkAgentBridge {
     codexRuntime?: 'sdk' | 'app-server',
     permissionMode?: AIPermissionMode,
     codebuddyOptions?: ExternalAgentConfig['codebuddyOptions'],
+    /** Database workbench panel binding, injected into the turn's system context. */
+    databaseScope?: { connectionId: string; label?: string },
   ): Promise<{ ok: boolean; error?: unknown }>;
   aiSdkAgentSteer?(
     requestId: string,
@@ -242,6 +244,7 @@ export async function runSdkAgentTurn(
   defaultTargetSession?: DefaultTargetSessionHint,
   userSkillsContext?: string,
   permissionMode?: AIPermissionMode,
+  databaseScope?: { connectionId: string; label?: string },
   harnessOptions?: {
     traceSink?: (event: import('./harness/types').AgentEvent) => void;
     skipHarnessTrace?: boolean;
@@ -367,6 +370,7 @@ export async function runSdkAgentTurn(
     sdkBackend === 'codex' ? (config.codexRuntime ?? 'sdk') : undefined,
     permissionMode,
     sdkBackend === 'codebuddy' ? getCodebuddySdkOptions(config) : undefined,
+    databaseScope,
   ).then((result) => {
     if (result?.ok === false) {
       settle(() => {

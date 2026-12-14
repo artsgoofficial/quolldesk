@@ -617,3 +617,45 @@ test('runSdkAgentTurn strips unsupported CodeBuddy session persistence', async (
 
   assert.equal(streamArgs[17], undefined);
 });
+
+test('runSdkAgentTurn forwards databaseScope to the bridge stream call', async () => {
+  let streamArgs: unknown[] = [];
+  let done: (() => void) | null = null;
+  const bridge: Record<string, (...args: unknown[]) => unknown> = {
+    aiSdkAgentStream: async (...args: unknown[]) => {
+      streamArgs = args;
+      queueMicrotask(() => done?.());
+      return { ok: true };
+    },
+    aiSdkAgentCancel: async () => ({ ok: true }),
+    onAiSdkAgentEvent: () => () => {},
+    onAiSdkAgentDone: (_requestId: unknown, cb: unknown) => {
+      done = cb as () => void;
+      return () => {};
+    },
+    onAiSdkAgentError: () => () => {},
+  };
+
+  const databaseScope = { connectionId: 'conn-db-9', label: 'PostgreSQL · 10.0.0.5 · satms' };
+  await runSdkAgentTurn(
+    bridge,
+    'request-db',
+    'chat-db',
+    sdkConfig,
+    'check the current schema',
+    createCallbacks([]),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    'mcp',
+    undefined,
+    undefined,
+    'confirm',
+    databaseScope,
+  );
+
+  assert.deepEqual(streamArgs[18], databaseScope);
+});

@@ -1850,6 +1850,7 @@ const AIChatSidePanelActive: React.FC<AIChatSidePanelProps> = ({
           await sendToExternalAgent(sessionId, assistantMsgId, modelPrompt, agentConfig, abortController, modelAttachments, {
             scopeType,
             scopeTargetId,
+            scopeLabel,
             existingSessionId: existingExternalSessionId,
             updateExternalSessionId: updateSessionExternalSessionId,
             historyMessages: buildExternalAgentHistoryMessagesForBridge(currentSession?.messages ?? [], existingExternalSessionId),

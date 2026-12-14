@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type {
   AISession,
 } from "../../infrastructure/ai/types.ts";
-import { pruneInactiveScopedSessions } from "./aiScopeCleanup.ts";
+import { dropEmptyDatabaseScopePointers, pruneInactiveScopedSessions } from "./aiScopeCleanup.ts";
 
 function createSession(id: string, scope: AISession["scope"], externalSessionId?: string): AISession {
   return {
@@ -133,4 +133,24 @@ test("pruneInactiveScopedSessions treats sessions displayed elsewhere as in-use,
   // The resumed session must retain its externalSessionId.
   const resumedNext = next.sessions.find((s) => s.id === "terminal-restorable");
   assert.equal(resumedNext?.externalSessionId, "ext-resumed");
+});
+
+test("dropEmptyDatabaseScopePointers removes database keys with empty connection id", () => {
+  const map = {
+    "database:": "session-orphan",
+    "database:conn-a": "session-a",
+    "terminal:t-1": "session-t1",
+  };
+
+  const next = dropEmptyDatabaseScopePointers(map);
+
+  assert.ok(!("database:" in next));
+  assert.equal(next["database:conn-a"], "session-a");
+  assert.equal(next["terminal:t-1"], "session-t1");
+});
+
+test("dropEmptyDatabaseScopePointers keeps the same object when there is no empty database key", () => {
+  const map = { "database:conn-a": "session-a", "terminal:t-1": "session-t1" };
+
+  assert.equal(dropEmptyDatabaseScopePointers(map), map);
 });

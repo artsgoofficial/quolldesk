@@ -482,6 +482,9 @@ async function runExternalTurn(
       context.defaultTargetSession,
       userSkillsContext,
       context.permissionMode,
+      context.scopeType === 'database' && context.scopeTargetId
+        ? { connectionId: context.scopeTargetId, label: context.scopeLabel }
+        : undefined,
       {
         traceSink: (event) => ctx.emit(event),
         skipHarnessTrace: true,

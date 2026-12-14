@@ -54,6 +54,27 @@ export function pruneInactiveScopedState(
   };
 }
 
+/**
+ * Drop active-session pointers under `database:` keys whose connection id is
+ * empty. A registered workbench connection always carries a real id, so an
+ * empty target can only come from a transient unbound panel; keeping the
+ * pointer would make every unbound database panel share one chat.
+ */
+export function dropEmptyDatabaseScopePointers(
+  activeSessionIdMap: Readonly<Record<string, string | null>>,
+): Record<string, string | null> {
+  let changed = false;
+  const next: Record<string, string | null> = {};
+  for (const [scopeKey, sessionId] of Object.entries(activeSessionIdMap)) {
+    if (scopeKey.startsWith("database:") && scopeKey.slice("database:".length) === "") {
+      changed = true;
+      continue;
+    }
+    next[scopeKey] = sessionId;
+  }
+  return changed ? next : (activeSessionIdMap as Record<string, string | null>);
+}
+
 export function pruneInactiveScopedSessions(
   sessions: AISession[],
   activeTargetIds: Set<string>,

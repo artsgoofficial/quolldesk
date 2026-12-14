@@ -244,7 +244,7 @@ QuollDesk は SignPath Foundation のオープンソースプログラムに申�
 
 > **Windows で QuollDesk からフォルダーを開く**：インストール版はエクスプローラーのフォルダーコンテキストメニューに **Open in QuollDesk** を追加します。メニューのオン/オフは **設定 → システム → Windows エクスプローラー** で切り替えられます。
 
-> **macOS ユーザーへ**：現在のリリースはコード署名・公証済みです。Gatekeeper が警告する場合は、GitHub Releases から最新の公式ビルドをダウンロードしているか確認してください。
+> **macOS ユーザーへ**：現在のリリースはコード署名・公証されていません。初回起動時に検証できない旨の警告が表示された場合は、ダイアログで「完了」をクリックし、**システム設定 → プライバシーとセキュリティ** で「このまま開く」をクリックするか、ターミナルで `xattr -dr com.apple.quarantine /Applications/QuollDesk.app` を実行してください。
 
 <a name="open-a-local-terminal-from-the-command-line"></a>
 ### コマンドラインからローカルターミナルを開く

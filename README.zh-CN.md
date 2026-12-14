@@ -244,7 +244,7 @@ QuollDesk 正在申请 SignPath Foundation 开源计划。获批后，覆盖范�
 
 > **Windows 在 QuollDesk 中打开文件夹**：安装版会在资源管理器文件夹右键菜单中加入 **Open in QuollDesk**。可在 **设置 → 系统 → Windows 资源管理器** 中开关该菜单。
 
-> **macOS 用户**：当前版本已签名并公证。若 Gatekeeper 仍告警，请确认从 GitHub Releases 下载的是最新官方构建。
+> **macOS 用户**：当前版本尚未签名公证。首次打开如提示无法验证，请点弹窗中的「完成」，然后到 **系统设置 → 隐私与安全性** 点「仍要打开」，或在终端执行 `xattr -dr com.apple.quarantine /Applications/QuollDesk.app`。
 
 <a name="open-a-local-terminal-from-the-command-line"></a>
 ### 从命令行打开本地终端

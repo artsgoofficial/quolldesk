@@ -248,7 +248,7 @@ application and integration are complete.
 
 > **Open folders in QuollDesk on Windows:** The installed version adds **Open in QuollDesk** to Explorer's folder context menu. Turn the menu off or on in **Settings → System → Windows Explorer**.
 
-> **macOS Users:** Current releases are expected to be code-signed and notarized. If Gatekeeper still warns, make sure you downloaded the latest official build from GitHub Releases.
+> **macOS Users:** Current releases are not yet code-signed or notarized. On first launch, if macOS says it cannot verify the app, click **Done** in the dialog, then go to **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/QuollDesk.app` in Terminal.
 
 <a name="open-a-local-terminal-from-the-command-line"></a>
 ### Open a local terminal from the command line

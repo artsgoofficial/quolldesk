@@ -7,8 +7,8 @@ const { fetchVerified, assertAsset } = require("./distributionSnapshot.cjs");
 const { read, digest, catalog, delivery, realFiles, makeFiles, responseFor } = require("./fixtures/staticDistributionFixture.cjs");
 
 test("current-contract fixture hashes and all README/icon assets verify without GitHub requests", async () => {
-  assert.equal(digest(read("snapshot.json")), "25400e152accb1faa3cb28d86cf423569fa02db250397e0816c275c72d201705");
-  assert.equal(digest(read("delivery.json")), "dd5c2e20defbbf2126541de40d8f59d5a77f146c83e0e0cda8d3c4054a472988");
+  assert.equal(digest(read("snapshot.json")), "04e3224a3144e787346edb642b58517445f85aadfee80815694dee573293e937");
+  assert.equal(digest(read("delivery.json")), "c78075cf7f4cbaa19e93ed235d2241cb131aaf22e94ea52c11b370230c452907");
   const requests = []; const files = realFiles();
   const fetch = async (url, options) => {
     requests.push(url); assert.equal(new URL(url).origin, "https://plugins.quolldesk.app");

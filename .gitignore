@@ -42,6 +42,7 @@
 !package-lock.json
 !package.json
 !tsconfig.json
+!tsconfig.codebuddy-sdk-contract.json
 !types.ts
 !vite.config.ts
 

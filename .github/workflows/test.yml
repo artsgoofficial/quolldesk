@@ -65,8 +65,16 @@ jobs:
         if: failure()
         run: |
           if [ -f /tmp/test-output.log ]; then
-            grep -E "✖" /tmp/test-output.log | grep -vE "failing tests|test at " | sort -u | head -60 || true
-            grep -E "✖" /tmp/test-output.log | grep -vE "failing tests|test at " | sort -u | head -10 | while IFS= read -r line; do
+            # node --test emits spec ("✖ name") on a TTY but TAP ("not ok N - name")
+            # when piped, which is what the tee above produces.
+            {
+              grep -E "✖" /tmp/test-output.log || true
+              grep -E "^not ok" /tmp/test-output.log || true
+            } | grep -vE "failing tests|test at " | sort -u | head -60
+            {
+              grep -E "✖" /tmp/test-output.log || true
+              grep -E "^not ok" /tmp/test-output.log || true
+            } | grep -vE "failing tests|test at " | sort -u | head -10 | while IFS= read -r line; do
               echo "::error::${line:0:180}"
             done
           fi

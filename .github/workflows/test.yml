@@ -64,19 +64,26 @@ jobs:
       - name: Summarize failing tests
         if: failure()
         run: |
-          if [ -f /tmp/test-output.log ]; then
+          LOG=/tmp/test-output.log
+          if [ -f "$LOG" ]; then
             # node --test emits spec ("✖ name") on a TTY but TAP ("not ok N - name")
             # when piped, which is what the tee above produces.
             {
-              grep -E "✖" /tmp/test-output.log || true
-              grep -E "^not ok" /tmp/test-output.log || true
+              grep -E "✖" "$LOG" || true
+              grep -E "^not ok" "$LOG" || true
             } | grep -vE "failing tests|test at " | sort -u | head -60
             {
-              grep -E "✖" /tmp/test-output.log || true
-              grep -E "^not ok" /tmp/test-output.log || true
+              grep -E "✖" "$LOG" || true
+              grep -E "^not ok" "$LOG" || true
             } | grep -vE "failing tests|test at " | sort -u | head -10 | while IFS= read -r line; do
               echo "::error::${line:0:180}"
             done
+            # Black box: when the runner died before producing failure markers,
+            # surface the log head/tail itself as annotations.
+            HEADLINES=$(head -c 3500 "$LOG" | sed ':a;N;$!ba;s/\n/%0A/g')
+            TAILLINES=$(tail -c 2500 "$LOG" | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error::TEST LOG HEAD: $HEADLINES"
+            echo "::error::TEST LOG TAIL: $TAILLINES"
           fi
 
       - name: Test SSH cipher negotiation in Electron's crypto runtime

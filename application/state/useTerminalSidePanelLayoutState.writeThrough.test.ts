@@ -30,6 +30,8 @@ function renderLayoutHook(
     const message = args.map(String).join(" ");
     if (message.includes("react-test-renderer is deprecated")) return;
     if (message.includes("DeprecationWarning")) return;
+    // Node 22 announces the mock-timers API used by several tests here.
+    if (message.includes("ExperimentalWarning")) return;
     errors.push(message);
   };
 

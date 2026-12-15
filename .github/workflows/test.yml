@@ -70,11 +70,11 @@ jobs:
             # when piped, which is what the tee above produces.
             {
               grep -E "✖" "$LOG" || true
-              grep -E "^not ok" "$LOG" || true
+              grep -E "(^|[[:space:]]+)not ok" "$LOG" || true
             } | grep -vE "failing tests|test at " | sort -u | head -60
             {
               grep -E "✖" "$LOG" || true
-              grep -E "^not ok" "$LOG" || true
+              grep -E "(^|[[:space:]]+)not ok" "$LOG" || true
             } | grep -vE "failing tests|test at " | sort -u | head -10 | while IFS= read -r line; do
               echo "::error::${line:0:180}"
             done

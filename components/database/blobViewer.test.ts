@@ -82,9 +82,9 @@ test('detectImageMime sniffs by magic bytes', () => {
 test('toHexDump renders offset + hex + ascii columns', () => {
   const bytes = new Uint8Array(17).map((_, i) => (i === 0 ? 0x48 : i));
   const dump = toHexDump(bytes);
-  assert.match(dump, /^00000000  48 01 02/);
+  assert.match(dump, /^00000000 {2}48 01 02/);
   assert.match(dump, /H\.{15}/); // printable 'H' then dots
-  assert.match(dump, /00000010  10/); // second line carries byte 17
+  assert.match(dump, /00000010 {2}10/); // second line carries byte 17
 });
 
 test('toHexDump truncates with a remaining-bytes note', () => {

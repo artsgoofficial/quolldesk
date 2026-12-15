@@ -21,23 +21,25 @@ class StubBlob {
   }
 }
 
-(globalThis as any).Blob = StubBlob;
-(globalThis as any).document = {
-  createElement() {
-    return {
-      href: '',
-      download: '',
-      click() {
-        downloads.push({ filename: this.download, mime: currentBlob?.type ?? '', blob: currentBlob! });
-      },
-    };
+Object.assign(globalThis, { Blob: StubBlob });
+Object.assign(globalThis, {
+  document: {
+    createElement() {
+      return {
+        href: '',
+        download: '',
+        click() {
+          downloads.push({ filename: this.download, mime: currentBlob?.type ?? '', blob: currentBlob! });
+        },
+      };
+    },
   },
-};
+});
 URL.createObjectURL = ((blob: FakeBlob) => {
   currentBlob = blob;
   return 'blob:unit-test';
-}) as any;
-URL.revokeObjectURL = (() => {}) as any;
+}) as unknown as typeof URL.createObjectURL;
+URL.revokeObjectURL = (() => {}) as unknown as typeof URL.revokeObjectURL;
 
 const lastDownload = (): CapturedDownload => downloads[downloads.length - 1];
 

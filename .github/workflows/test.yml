@@ -57,7 +57,19 @@ jobs:
           node --test --import tsx components/settings/tabs/Plugin*.test.tsx
 
       - name: Test
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/test-output.log
+
+      - name: Summarize failing tests
+        if: failure()
+        run: |
+          if [ -f /tmp/test-output.log ]; then
+            grep -E "✖" /tmp/test-output.log | grep -vE "failing tests|test at " | sort -u | head -60 || true
+            grep -E "✖" /tmp/test-output.log | grep -vE "failing tests|test at " | sort -u | head -10 | while IFS= read -r line; do
+              echo "::error::${line:0:180}"
+            done
+          fi
 
       - name: Test SSH cipher negotiation in Electron's crypto runtime
         env:

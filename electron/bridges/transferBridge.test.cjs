@@ -2327,19 +2327,27 @@ test("local resume verification reports progress and destroys both readers on ca
   const sourceFingerprint = `sha256:${crypto.createHash("sha256").update(payload).digest("hex")}`;
   const originalCreateReadStream = fs.createReadStream;
   const verificationStreams = [];
+  const verificationHandles = [];
   fs.createReadStream = (filePath, options = {}) => {
     if (
       (filePath === sourcePath || filePath === stagedPath)
       && options.start === 0
       && options.end === verifyBytes - 1
     ) {
+      // openLocalReadStream opens the real FileHandle before handing it to
+      // fs.createReadStream; the mock must adopt (and close) that handle or
+      // it leaks until GC — a hard error under recent Node after the test ends.
+      if (options.fd && typeof options.fd.close === "function") verificationHandles.push(options.fd);
       const stream = new PassThrough();
       verificationStreams.push(stream);
       return stream;
     }
     return originalCreateReadStream(filePath, options);
   };
-  t.after(() => { fs.createReadStream = originalCreateReadStream; });
+  t.after(async () => {
+    fs.createReadStream = originalCreateReadStream;
+    for (const handle of verificationHandles) await handle.close().catch(() => {});
+  });
 
   transferBridge.init({ sftpClients: new Map() });
   const sender = createSender();

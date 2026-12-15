@@ -1021,7 +1021,7 @@ jobs:
       - name: Propose Nix release metadata
         shell: bash
         env:
-          # RELEASE_TOKEN remains the checkout credential for branch pushes.
+          # The job-scoped GITHUB_TOKEN is the checkout credential for branch pushes.
           # PR creation prefers the triage PAT, whose repository permissions
           # include pull requests, and falls back to this job's scoped token.
           GH_TOKEN: ${{ secrets.TRIAGE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}

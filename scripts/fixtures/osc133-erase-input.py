@@ -7,6 +7,7 @@ import select
 import signal
 import subprocess
 import sys
+import re
 import termios
 import tempfile
 import time
@@ -15,6 +16,15 @@ env = dict(os.environ)
 available_locales = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout.splitlines()
 utf8_locale = next((name for name in available_locales if name.lower().replace("-", "").endswith("utf8")), None)
 if utf8_locale is None:
+    sys.exit(77)
+# The readline behaviours under test (bind -x byte patterns, bracketed redraws)
+# need a modern Bash; the macOS-licensed /bin/bash 3.2 predates them. Allow a
+# QUOLLDESK_TEST_BASH override and skip ancient Bash instead of failing.
+bash_bin = os.environ.get("QUOLLDESK_TEST_BASH", "/bin/bash")
+bash_version = subprocess.run([bash_bin, "--version"], capture_output=True, text=True)
+bash_major = int(re.match(r"GNU bash, version (\d+)\.", bash_version.stdout).group(1)) if bash_version.returncode == 0 else 0
+if bash_major < 4:
+    print(f"bash >= 4 required, {bash_bin} is {bash_version.stdout.splitlines()[0] if bash_version.stdout else 'unknown'}", file=sys.stderr)
     sys.exit(77)
 prompt_text = "review@\u754c\u4e3b\u673a:~$ " if "--wide-prompt" in sys.argv else "review@local:~$ "
 env.update(
@@ -178,7 +188,7 @@ for name, steps in cases:
                 rc.write("set -o emacs\n")
         case_env["QUOLLDESK_TEST_PS1"] = case_env["PS1"]
         shell = subprocess.Popen(
-            ["/bin/bash", "--noprofile", "--rcfile", rc_path, "-i"],
+            [bash_bin, "--noprofile", "--rcfile", rc_path, "-i"],
             stdin=slave, stdout=slave, stderr=slave, env=case_env, preexec_fn=prepare_pty_child,
         )
         os.close(slave)
